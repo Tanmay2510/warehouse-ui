@@ -12,7 +12,7 @@ separate Django REST Framework API.
 
 | | |
 | --- | --- |
-| UI repository | _TODO: add the public GitHub URL_ |
+| UI repository | https://github.com/Tanmay2510/warehouse-ui |
 | API repository | https://github.com/Tanmay2510/warehouse-api (setup: its [README](https://github.com/Tanmay2510/warehouse-api#readme)) |
 | Hosted UI / login | _TODO: add after deployment_ (login page: `<hosted UI>/login`) |
 | Hosted API | https://warehouse-api-gfal.onrender.com (health: `/health/`) |

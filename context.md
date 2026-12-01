@@ -207,5 +207,5 @@ mobile — with a reproducible Playwright suite and hosted demo.
 - [ ] Deploy UI (free HTTPS host) pointed at the hosted API
 - [ ] Add the hosted UI origin to the API's `CORS_ALLOWED_ORIGINS` on Render
 - [ ] Fill in the UI repo link and hosted UI URL in the API's README (both are TODO there)
-- [ ] Fill README TODOs (UI repo URL, hosted UI URL) and AI_USAGE author sections
+- [ ] Fill README TODO (hosted UI URL) and AI_USAGE author sections
 - [ ] Record final commit SHAs for submission
