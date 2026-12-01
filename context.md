@@ -63,6 +63,13 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 44 | Chart colours keep the map's meaning (red occupied, green free) but use a dark red `#b3261e` and a light green `#5fb865`. The map's mid-tones failed the dataviz colour-blind check (deutan ΔE 4.2); this pair passes (ΔE 19.4). The light green is under 3:1 contrast, so the chart always has a legend, a hover tooltip (occupied, free, loads, unloads) and a Chart/Table toggle. | Colour-blind safe, and colour is never the only way to read the values |
 | 45 | Load/unload also refetch the dashboard queries (`['dashboard']`) | Admins can operate stock and view the dashboard |
 | 46 | Light theme only | Time; MUI dark mode would need the chart colours re-validated against a dark surface |
+| 47 | Users page (admin): table on `md`+, cards on phones; each user shows role, access (Active / No access) and last sign-in. List sorted active first, then admin → technician → auditor, then username. | Usable on both sizes |
+| 48 | Row actions appear only where the API allows them. Admin rows can't be edited or deactivated, and an admin row offers only "Change my password", on your own row. Non-admins get "Edit role and name", "Reset password" and "Remove/Restore access". An admin row for someone else shows "Protected". | The API protects admins; offering certain-to-fail actions is confusing |
+| 49 | Roles assignable in the UI: Technician and Auditor only | API rule: admins are provisioned by seeding |
+| 50 | "Remove access" = deactivate, never delete, with a confirmation explaining it takes effect on their next request and can be undone | The brief's "remove user access", keeping history intact |
+| 51 | Password forms: password + confirmation, show/hide, a "Generate a password" button (20 chars, `crypto.getRandomValues`), and client checks of 12–128 chars, no whitespace, match. The API's strength checks (common, numeric, similar to username) come back as field errors. | Fast feedback on the simple rules; the API stays the authority |
+| 52 | Changing your own password signs you out at once, with a message | The API revokes all that user's refresh tokens, so the session would otherwise end silently within 15 min |
+| 53 | One `splitApiError` helper puts API field errors on known fields; anything else (403, 409, network) becomes the dialog's general alert | Same error handling in every form |
 
 ## Done
 
@@ -140,6 +147,25 @@ mobile — with a reproducible Playwright suite and hosted demo.
   - Fixed during testing: pallet-table cells wrapped short values; barcode and location now stay on one line.
   - Not tested by hand: a technician opening `/dashboard` (same `RequireRole` path as the auditor on `/users`, already tested).
 
+- **Slice: user administration** (`src/pages/UsersPage.tsx`, `src/features/users/*`, `src/api/users.ts`)
+  - Checked: build and lint clean. In the browser as the admin, against a local API:
+    - the admin's nav shows all four pages;
+    - creating `Demo_Auditor` gives the API's case-insensitive duplicate error on the username field;
+    - `password1234` gives "This password is too common." on the password field;
+    - a generated password (20 chars, no whitespace, confirmation filled) creates `sam.tech`;
+    - menus: demo_admin (self) offers only "Change my password"; sam.tech offers edit/reset/remove;
+    - changing the role to Auditor updates the row;
+    - after Remove access the row shows "No access" and the API refuses sam.tech's sign-in (`no_active_account`);
+    - Reset password catches a mismatched confirmation, then succeeds;
+    - after Restore access, sam.tech signs in again as AUDITOR;
+    - phone cards have no horizontal scroll;
+    - changing my own password signed me out to /login with the message (demo passwords restored afterwards with `seed_demo`).
+  - Fixed during testing:
+    - a visually-hidden header used `width: 1`, which MUI reads as 100% and which caused a 2000px page scroll;
+    - a Chip `<div>` was inside a `<p>` on the phone cards;
+    - the reset-password message wrongly said "other sessions".
+  - Not tested by hand: editing first/last name (same PATCH as role).
+
 ## In progress
 
 - Nothing
@@ -147,7 +173,6 @@ mobile — with a reproducible Playwright suite and hosted demo.
 ## Todo
 
 - [ ] `npm test` script (Playwright)
-- [ ] Admin user management: create, set/reset password, assign role, remove access
 - [ ] Playwright config + tests (login per role, load/unload, permission hiding, failure case)
 - [ ] README.md, DESIGN.md, AI_USAGE.md
 - [ ] Deploy UI (free HTTPS host) pointed at the hosted API
