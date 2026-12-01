@@ -108,8 +108,19 @@ Things that looked like bugs but weren't (checked, not "fixed"):
     and unloaded again, back to 16/24;
   - **shuttle:** the page shows the shuttle's status and battery.
 
-  The agent didn't sign in on the hosted demo itself. The hosted `demo_auditor` login hadn't
-  been checked at this point. _Author: confirm it._
+  Finally the author signed in as `demo_auditor`, and the agent checked:
+  - **nav:** Warehouse map, Shuttle and Dashboard;
+  - **map:** read-only. No Load or Unload buttons; occupied and free cells say "Your role can view
+    stock but not load or unload";
+  - **users:** `/users` shows "Not available for your role";
+  - **shuttle:** visible;
+  - **dashboard:** tiles match the map; today's history row counts the test operations
+    (6 in · 4 out) and ends at the live 16/8; recent activity shows who did each operation; the
+    pallet search with status "Unloaded" finds both test pallets as "Left (via A1)", with load and
+    unload times and users.
+
+  So all three roles were exercised on the hosted demo. The agent never signed in itself: the
+  author signed in each time in their own Chrome.
   Hosted phone layout: not re-checked (the Chrome window wouldn't resize), but the hosted bundle
   is byte-identical to the build checked at 320–1440px locally.
 - **Node 20** is the declared minimum (≥ 20.19, Vite 8's). Development and tests ran on Node 26.
