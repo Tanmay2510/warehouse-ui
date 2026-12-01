@@ -42,6 +42,14 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 23 | Nav: AppBar links at `md`+; below `md`, a hamburger opens a temporary Drawer. The role chip is always visible. | Mobile responsive |
 | 24 | Queries don't retry on 4xx, retry network/5xx errors twice; mutations never retry | Retrying a 403 or 409 can't succeed, and a retried mutation could double-load |
 | 25 | Icons are inline `createSvgIcon` paths, not `@mui/icons-material` | Only a few icons are needed, so there's no extra dependency |
+| 26 | Map layout: columns A–E across, rows 1–5 down, so A1 is top-left; row and column headers are shown | Matches the location codes, and the transfer point sits in a corner |
+| 27 | Cell state shown three ways: colour (green free / red occupied / blue-grey A1), a text label in every cell ("Free" / "Occupied" / "Transfer"), and border style (dashed for A1). Each cell's `aria-label` says it too ("B2, occupied by pallet PAL-0025"). | The brief says colour must not be the only cue |
+| 28 | Every cell is a button. Occupied cells show pallet details; free cells and A1 show a short explanation. | Free cells will hold "Load here" in the load slice |
+| 29 | The selected location is in the URL (`/map?location=B2`) | Survives reloads and can be linked to or deep-linked in tests |
+| 30 | Details: a side panel at `md`+, a bottom sheet (Drawer) below it | Keeps the whole grid visible on desktop and works by thumb on phones |
+| 31 | Map query polls every 3 s with `refetchIntervalInBackground: false` (refetch on focus catches up). The location-detail query key includes the pallet id from the map, so the detail refetches by itself when the map shows a different pallet. | Meets the 5 s rule, and an open panel can't show a pallet that has left |
+| 32 | A refresh error with data already shown gives a warning banner and keeps the last map. Only a first-load failure shows the full error page. | Brief outages (e.g. a cold start) shouldn't blank the map |
+| 33 | Test hooks: `data-testid="location-XX"` with `data-state="free|occupied|transfer"`, plus `location-details`, `map-summary` and `map-updated-at` | Stable selectors for Playwright |
 
 ## Done
 
@@ -72,6 +80,19 @@ mobile — with a reproducible Playwright suite and hosted demo.
   - Not yet checked: technician and admin sign-in in the browser (same code path), and anything against the hosted API.
     The hosted API sends no CORS header for localhost, so local development uses a local API.
 
+- **Slice: warehouse map** (`src/features/map/*`, `src/api/warehouse.ts`, `src/pages/MapPage.tsx`)
+  - 5×5 grid, legend, occupied/free summary and "updated" time
+  - Details panel / bottom sheet; 3 s polling
+  - Checked: build and lint clean. In the browser, against a local API, as the technician (whose nav
+    correctly shows only Map + Shuttle):
+    - the seeded map renders correctly;
+    - B2's details include "Loaded by";
+    - after an unload of B2 and a load into C1 from a separate admin API session, the UI showed both
+      changes **2.2 s** after they finished, and the open B2 panel switched to "free" by itself;
+    - the bottom sheet works at 375px;
+    - at 360px no cell overflows and there's no horizontal scroll (padding and fonts were tightened
+      after I found a 5px overflow there).
+
 ## In progress
 
 - Nothing
@@ -79,9 +100,8 @@ mobile — with a reproducible Playwright suite and hosted demo.
 ## Todo
 
 - [ ] `npm test` script (Playwright)
-- [ ] Warehouse map: 5×5 grid, A1 distinct, legend, green/red + text, pallet details, 3 s polling
-- [ ] Load dialog with validation and success/failure feedback
-- [ ] Unload action with confirmation
+- [ ] Load dialog with validation and success/failure feedback (button in the header, plus "Load here" on a free cell's details; invalidate the map query on success)
+- [ ] Unload action with confirmation (in an occupied cell's details; send `pallet_id`; on `stale_state`, refetch)
 - [ ] Shuttle status page
 - [ ] Auditor dashboard: counts + 7-day occupancy chart (Recharts) + pallet table
 - [ ] Admin user management: create, set/reset password, assign role, remove access

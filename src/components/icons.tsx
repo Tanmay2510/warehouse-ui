@@ -9,6 +9,11 @@ export const LogoutIcon = createSvgIcon(
   'Logout',
 )
 
+export const CloseIcon = createSvgIcon(
+  <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />,
+  'Close',
+)
+
 export const WarehouseIcon = createSvgIcon(
   <path d="M22 21V7L12 3 2 7v14h5v-9h10v9zm-11-2H9v2h2zm2-3h-2v2h2zm2 3h-2v2h2z" />,
   'Warehouse',
