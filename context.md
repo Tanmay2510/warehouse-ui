@@ -57,6 +57,12 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 38 | Unload sends the `pallet_id` the user saw. A 409 state conflict (`location_empty`, `stale_state`, …) closes the dialog with "Nothing was unloaded. <detail>". Other errors (network, 5xx) keep the dialog open with the message so the user can retry. | Never unload a pallet the user didn't choose, and say clearly that nothing happened |
 | 39 | Feedback via one app-wide snackbar (`useNotify`): successes close after 6 s, errors after 10 s | The brief asks for clear success/failure messages. Errors closed only by hand lingered under unrelated dialogs during testing. |
 | 40 | After a load, the new location is selected, so its details show the result. The load dialog goes full-screen below `sm`, and the form remounts (new `key`) on every opening. | Visible outcome, usable on phones, no leftover input |
+| 41 | Shuttle page: identifier, status chip (label + description, not colour alone), battery bar with %, "Low battery" at ≤ 20 %, last-updated time. It warns that stock operations are refused while the shuttle is CHARGING, ERROR or OFFLINE. Polled every 10 s, read-only. | Brief: show the stored values for all roles; editing isn't required |
+| 42 | Dashboard: four stat tiles (occupied with %, free, units in stock / distinct products, today's and the 7-day loads/unloads), the 7-day chart, stock by product, the 5 longest-stored pallets, the last 10 movements, and a pallet search (pallet number / barcode / item; in stock / unloaded / all; debounced 300 ms; first 100 rows). Polled every 15 s. | "Current statistics" plus useful inspection info. Unloaded pallets stay searchable. |
+| 43 | History chart = a stacked bar per UTC day: occupied on the baseline, free stacked on top up to capacity 24. Today is labelled "Today" (it equals the live map). The API's `definition` text is shown under the chart. | Part-to-whole of a fixed capacity. The meaning of the daily values comes from the API. |
+| 44 | Chart colours keep the map's meaning (red occupied, green free) but use a dark red `#b3261e` and a light green `#5fb865`. The map's mid-tones failed the dataviz colour-blind check (deutan ΔE 4.2); this pair passes (ΔE 19.4). The light green is under 3:1 contrast, so the chart always has a legend, a hover tooltip (occupied, free, loads, unloads) and a Chart/Table toggle. | Colour-blind safe, and colour is never the only way to read the values |
+| 45 | Load/unload also refetch the dashboard queries (`['dashboard']`) | Admins can operate stock and view the dashboard |
+| 46 | Light theme only | Time; MUI dark mode would need the chart colours re-validated against a dark surface |
 
 ## Done
 
@@ -119,6 +125,21 @@ mobile — with a reproducible Playwright suite and hosted demo.
     - errors no longer stay on screen until closed by hand.
   - Not tested by hand: `stale_state` (a *different* pallet now at the location; same code path as `location_empty`), `shuttle_unavailable` (the shuttle can't be changed from the API), and network failure during a mutation.
 
+- **Slice: shuttle page + auditor dashboard** (`src/pages/ShuttlePage.tsx`, `src/pages/DashboardPage.tsx`, `src/features/dashboard/*`, `src/api/shuttle.ts`, `src/api/dashboard.ts`)
+  - Checked: build and lint clean. In the browser as the auditor, against a local API:
+    - shuttle shows SHUTTLE-01 / Idle / 87 %;
+    - after setting the test DB to CHARGING / 15 %, the page showed Charging, the unavailable warning and "Low battery" within its 10 s refresh;
+    - the API's matching 409 `shuttle_unavailable` has an empty `field_errors`, so the load dialog shows it as a general alert;
+    - the dashboard tiles match the map (16/24);
+    - today's bar equals the live map;
+    - the tooltip shows the day's values;
+    - the table view lists the 7 days;
+    - recent activity lists this session's operations with the user who did each;
+    - searching "race" with status Unloaded finds PAL-RACE-1 as "Left (via A1)" with both timestamps;
+    - at 375px there's no page-level horizontal scroll (tables scroll inside their containers).
+  - Fixed during testing: pallet-table cells wrapped short values; barcode and location now stay on one line.
+  - Not tested by hand: a technician opening `/dashboard` (same `RequireRole` path as the auditor on `/users`, already tested).
+
 ## In progress
 
 - Nothing
@@ -126,8 +147,6 @@ mobile — with a reproducible Playwright suite and hosted demo.
 ## Todo
 
 - [ ] `npm test` script (Playwright)
-- [ ] Shuttle status page
-- [ ] Auditor dashboard: counts + 7-day occupancy chart (Recharts) + pallet table
 - [ ] Admin user management: create, set/reset password, assign role, remove access
 - [ ] Playwright config + tests (login per role, load/unload, permission hiding, failure case)
 - [ ] README.md, DESIGN.md, AI_USAGE.md
