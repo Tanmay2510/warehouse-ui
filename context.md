@@ -70,6 +70,10 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 51 | Password forms: password + confirmation, show/hide, a "Generate a password" button (20 chars, `crypto.getRandomValues`), and client checks of 12–128 chars, no whitespace, match. The API's strength checks (common, numeric, similar to username) come back as field errors. | Fast feedback on the simple rules; the API stays the authority |
 | 52 | Changing your own password signs you out at once, with a message | The API revokes all that user's refresh tokens, so the session would otherwise end silently within 15 min |
 | 53 | One `splitApiError` helper puts API field errors on known fields; anything else (403, 409, network) becomes the dialog's general alert | Same error handling in every form |
+| 54 | Playwright: Chromium only, `workers: 1`, no retries, no `webServer`; reporters `list` + full `json` (`PLAYWRIGHT_JSON_OUTPUT_FILE`, default `playwright-report/results.json`); `baseURL` from `UI_BASE_URL` / `BASE_URL`; traces and screenshots kept on failure | Evaluator conventions. The tests share one warehouse, so they run one at a time. |
+| 55 | Tests work through the real UI and confirm outcomes through an independent API session; that session also plays "another user" for the 5 s and stale-unload checks, and calls the API directly to prove backend 403s | A green test means the database changed, and permissions are enforced by the API, not just hidden |
+| 56 | Repeatable data: unique pallet numbers and usernames per run, pallets created by a test unloaded in `afterEach`, locations chosen from the live map. Credentials only from `EVAL_*`, failing fast with a clear message if unset. | Re-runnable on the same DB; no secrets in the repo |
+| 57 | `tsconfig.e2e.json` (referenced from `tsconfig.json`) so `npm run build` also type-checks the tests | Catches test type errors before a run |
 
 ## Done
 
@@ -166,14 +170,19 @@ mobile — with a reproducible Playwright suite and hosted demo.
     - the reset-password message wrongly said "other sessions".
   - Not tested by hand: editing first/last name (same PATCH as role).
 
+- **Slice: Playwright suite** (`playwright.config.ts`, `e2e/*`, `npm test`): 19 tests; approach, coverage and gaps in `e2e/README.md`
+  - Results:
+    - **19/19 passed** on a freshly migrated and seeded SQLite DB, with the UI started by `npm start` using `HOST`/`PORT`/`API_BASE_URL`. The JSON report showed expected 19, unexpected 0, flaky 0.
+    - 19/19 again on a re-used DB.
+    - The first draft had 2 failures from one wrong locator (the required field's name includes "*"); I fixed the test, not the app.
+  - Learned: Vite 8 refuses a second dev server for the same project ("command lock"), so stop the preview server before `npm start` on another port.
+
 ## In progress
 
 - Nothing
 
 ## Todo
 
-- [ ] `npm test` script (Playwright)
-- [ ] Playwright config + tests (login per role, load/unload, permission hiding, failure case)
 - [ ] README.md, DESIGN.md, AI_USAGE.md
 - [ ] Deploy UI (free HTTPS host) pointed at the hosted API
 - [ ] Add the hosted UI origin to the API's `CORS_ALLOWED_ORIGINS` on Render
