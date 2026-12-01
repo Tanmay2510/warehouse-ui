@@ -1,0 +1,93 @@
+# context.md — warehouse-ui
+
+Living status file. Update it in the same commit as each slice.
+
+## Goal
+
+Build the React + TypeScript frontend of a warehouse management system (brief:
+[docs/BRIEF.md](docs/BRIEF.md)) that talks to a separate Django REST Framework API. It must let
+admins, auditors and technicians log in and use the 5×5 warehouse map, load/unload pallets,
+view shuttle status, view the auditor dashboard and (admin) manage users — on desktop and
+mobile — with a reproducible Playwright suite and hosted demo.
+
+**Deadline: 2026-12-01, 11:59 pm** (submission via the Google Form).
+
+## Decisions
+
+| # | Decision | Reason |
+|---|----------|--------|
+| 1 | React + TS + Vite, MUI, TanStack Query, React Router, Recharts, Node 20 | Given stack; already in `package.json` |
+| 2 | API is the authority for permissions; UI only hides/disables actions by role | Brief requires backend enforcement; UI hiding is convenience only |
+| 3 | Poll the map every 3 s (`refetchInterval: 3000`) + invalidate after own mutations | Meets the 5-second cross-session requirement with margin |
+| 4 | Mobile-first responsive layout with MUI breakpoints | Brief requires desktop and mobile use |
+| 5 | API base URL from `VITE_API_BASE_URL`, mapped from `API_BASE_URL` / `REACT_APP_API_BASE_URL` | Evaluator supplies these; no hard-coded hosts |
+| 6 | No secrets in the repo; tests read `EVAL_*` env vars; `.env.example` has placeholders only | Brief forbids committed passwords |
+| 7 | Commit after each working slice | Keeps history reviewable and always-runnable |
+| 8 | Playwright: Chromium only, list + JSON reporter, no `webServer` | Evaluator conventions |
+
+| 9 | Backend is [warehouse-api](https://github.com/Tanmay2510/warehouse-api), hosted at `https://warehouse-api-gfal.onrender.com`; full contract in [docs/API.md](docs/API.md) | Single reference for endpoints and shapes |
+| 10 | JWT auth: keep access + refresh tokens; on 401 refresh once (single in-flight refresh, tokens rotate), else log out; logout calls `/api/auth/logout/` | Matches the API (15 min access, 12 h rotating refresh) |
+| 11 | Show the API's `detail` and map `field_errors` onto form fields; on 409 `stale_state`, refetch the map | The API uses one error shape everywhere |
+| 12 | Unload sends `{location, pallet_id}` for the pallet the user saw | The API rejects the unload if the location now holds a different pallet |
+| 13 | Hide admin-row actions (role change, deactivate, others' password reset) in user admin | The API protects admin accounts. Hiding them avoids actions that are certain to fail. |
+| 14 | Dashboard chart uses `/dashboard/history/?days=7` and shows its `definition` text (UTC days) | The API defines the daily values |
+| 15 | API URL: `vite.config.ts` takes the first non-empty of `API_BASE_URL`, `VITE_API_BASE_URL`, `REACT_APP_API_BASE_URL` (trailing `/` stripped) and defines it as `import.meta.env.VITE_API_BASE_URL`; without one, the UI uses `http://127.0.0.1:8000` | Evaluator conventions. The value is fixed at build time, so the hosted build needs it set. |
+| 16 | `npm start` = `vite`. `HOST`/`PORT` go to `server` and `preview` in `vite.config.ts`, with `strictPort` when `PORT` is set | The evaluator gives a port and expects the server on that exact port |
+| 17 | Access token only in memory; refresh token in localStorage (`warehouse.refreshToken`). After a reload the first request refreshes. | The user asked for this. It survives reloads and keeps the short-lived token out of storage. Trade-off: a refresh token in localStorage can be read by XSS. |
+| 18 | One refresh at a time: a shared promise per tab plus a Web Lock (`navigator.locks`) across tabs, and one retry if another tab rotated the token meanwhile | Refresh tokens rotate and the old one is blacklisted, so parallel refreshes would sign the user out |
+| 19 | A rejected refresh clears the tokens and shows "Your session has ended" on the login page. Network errors and 5xx never sign the user out. | A cold start or a network blip must not end the session |
+| 20 | Signing out in one tab signs out all tabs (`storage` event); signing in elsewhere picks up the session | One shared refresh token per browser |
+| 21 | Auth state = TanStack Query `['auth','me']` (refetched on focus when older than 60 s) plus an `AuthProvider` context. Status: `loading`, `authenticated`, `anonymous` or `error` (server unreachable, with a retry button). | Role changes made by an admin show up without a reload |
+| 22 | Nav items and route roles come from one table (`src/app/navigation.ts`). A role without access sees a "Not available for your role" page rather than a silent redirect. | The nav and the routes can't drift apart, and the reason is clear to the user |
+| 23 | Nav: AppBar links at `md`+; below `md`, a hamburger opens a temporary Drawer. The role chip is always visible. | Mobile responsive |
+| 24 | Queries don't retry on 4xx, retry network/5xx errors twice; mutations never retry | Retrying a 403 or 409 can't succeed, and a retried mutation could double-load |
+| 25 | Icons are inline `createSvgIcon` paths, not `@mui/icons-material` | Only a few icons are needed, so there's no extra dependency |
+
+## Done
+
+- Vite + React + TS scaffold with dependencies installed (MUI, TanStack Query, React Router,
+  Recharts, Playwright)
+- CLAUDE.md and context.md
+- API contract recorded in docs/API.md (the hosted API's `/health/` returned ok on 2026-12-01)
+- **Slice: config + auth + shell**
+  - `vite.config.ts` env mapping (HOST/PORT, API URL precedence)
+  - `npm start`, `engines.node >= 20.19` (Vite 8 needs it)
+  - `.env.example`; `.gitignore` covers `.env*` and Playwright output
+  - Template files removed
+  - API client (`src/api/client.ts`): bearer token, refresh on 401, `ApiError` parsed from `{code, detail, field_errors}`
+  - `AuthProvider` / `useAuth`
+  - Login page: API messages, field errors, cold-start hint after 4 s, redirect back to the requested page
+  - `RequireAuth` / `RequireRole`; `AppShell` with the responsive nav
+  - Placeholder pages: map, shuttle, dashboard, users
+  - Checked: `npm run build` and `npm run lint` are clean. The API URL precedence and trailing-slash stripping were checked in built bundles.
+  - Checked in the browser against a local API (seeded with throwaway `EVAL_*` passwords):
+    - a signed-out visit to `/dashboard` goes to `/login` and comes back after sign-in;
+    - a wrong password shows the API's message;
+    - an auditor's nav has no Users, and `/users` shows the role page;
+    - a reload restores the session through one refresh;
+    - an invalid refresh token gives "session ended";
+    - two parallel 401s share one refresh and both retry successfully;
+    - a 403 is parsed without signing out;
+    - at 375px the drawer works with no horizontal scroll, and sign-out from it revokes the token.
+  - Not yet checked: technician and admin sign-in in the browser (same code path), and anything against the hosted API.
+    The hosted API sends no CORS header for localhost, so local development uses a local API.
+
+## In progress
+
+- Nothing
+
+## Todo
+
+- [ ] `npm test` script (Playwright)
+- [ ] Warehouse map: 5×5 grid, A1 distinct, legend, green/red + text, pallet details, 3 s polling
+- [ ] Load dialog with validation and success/failure feedback
+- [ ] Unload action with confirmation
+- [ ] Shuttle status page
+- [ ] Auditor dashboard: counts + 7-day occupancy chart (Recharts) + pallet table
+- [ ] Admin user management: create, set/reset password, assign role, remove access
+- [ ] Playwright config + tests (login per role, load/unload, permission hiding, failure case)
+- [ ] README.md, DESIGN.md, AI_USAGE.md
+- [ ] Deploy UI (free HTTPS host) pointed at the hosted API
+- [ ] Add the hosted UI origin to the API's `CORS_ALLOWED_ORIGINS` on Render
+- [ ] Fill in the UI repo link and hosted UI URL in the API's README (both are TODO there)
+- [ ] Record final commit SHA and test results for submission
