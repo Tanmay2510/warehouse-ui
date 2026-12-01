@@ -7,6 +7,7 @@ import App from './App'
 import { queryClient } from './app/queryClient'
 import { theme } from './app/theme'
 import { AuthProvider } from './auth/AuthProvider'
+import { NotificationProvider } from './notifications/NotificationProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <App />
+            <NotificationProvider>
+              <App />
+            </NotificationProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

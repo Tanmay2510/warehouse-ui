@@ -49,7 +49,14 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 30 | Details: a side panel at `md`+, a bottom sheet (Drawer) below it | Keeps the whole grid visible on desktop and works by thumb on phones |
 | 31 | Map query polls every 3 s with `refetchIntervalInBackground: false` (refetch on focus catches up). The location-detail query key includes the pallet id from the map, so the detail refetches by itself when the map shows a different pallet. | Meets the 5 s rule, and an open panel can't show a pallet that has left |
 | 32 | A refresh error with data already shown gives a warning banner and keeps the last map. Only a first-load failure shows the full error page. | Brief outages (e.g. a cold start) shouldn't blank the map |
-| 33 | Test hooks: `data-testid="location-XX"` with `data-state="free|occupied|transfer"`, plus `location-details`, `map-summary` and `map-updated-at` | Stable selectors for Playwright |
+| 33 | Test hooks: `data-testid="location-XX"` with `data-state="free|occupied|transfer"`, plus `location-details`, `map-summary`, `map-updated-at` and `notification` | Stable selectors for Playwright |
+| 34 | Load entry points: a "Load pallet" button in the map header, and "Load pallet here" on a free cell's details (destination pre-selected). Unload: "Unload pallet" on an occupied cell's details, then a confirmation dialog naming the pallet, item and quantity. Only shown to technicians and admins; auditors see "Your role can view stock but not load or unload." | Brief workflows. Unload is irreversible from the UI, so it is confirmed. |
+| 35 | The load form checks the same rules as the API before sending (`loadValidation.ts`: trim, pallet number upper-cased, charsets, lengths, quantity 1–100,000, destination must be free and not A1). Errors appear after the first submit attempt. The API's `field_errors` and the 409s `duplicate_pallet`, `duplicate_barcode` and `location_occupied` go on the matching field; anything else shows as an alert in the dialog. | Fast feedback, with the API still the authority |
+| 36 | The destination list is built from the live (polled) map and offers only free storage locations. If the chosen one is filled by another session while the dialog is open, it shows "(occupied)" and an error at once. | Prevents a doomed submit and explains why |
+| 37 | Mutations refetch the warehouse queries on settle, success or error | Shows the result, or the reason for a conflict, straight away |
+| 38 | Unload sends the `pallet_id` the user saw. A 409 state conflict (`location_empty`, `stale_state`, …) closes the dialog with "Nothing was unloaded. <detail>". Other errors (network, 5xx) keep the dialog open with the message so the user can retry. | Never unload a pallet the user didn't choose, and say clearly that nothing happened |
+| 39 | Feedback via one app-wide snackbar (`useNotify`): successes close after 6 s, errors after 10 s | The brief asks for clear success/failure messages. Errors closed only by hand lingered under unrelated dialogs during testing. |
+| 40 | After a load, the new location is selected, so its details show the result. The load dialog goes full-screen below `sm`, and the form remounts (new `key`) on every opening. | Visible outcome, usable on phones, no leftover input |
 
 ## Done
 
@@ -93,6 +100,25 @@ mobile — with a reproducible Playwright suite and hosted demo.
     - at 360px no cell overflows and there's no horizontal scroll (padding and fonts were tightened
       after I found a 5px overflow there).
 
+- **Slice: load & unload** (`src/features/operations/*`, `src/api/operations.ts`, `src/notifications/*`)
+  - Checked: build and lint clean. In the browser, against a local API:
+    - technician, load:
+      - an empty submit shows an error on every field;
+      - the destination list shows only the 8 free locations;
+      - `pal-0024` is upper-cased, and the API's 409 duplicate shows on the pallet number field ("already stored at B1");
+      - a valid load into B4 closes the dialog, shows a success message, turns B4 red, selects it, updates the count, and normalises the product name ("Steel bolts M8");
+      - a destination filled by another session while the dialog is open is flagged at once;
+    - technician, unload:
+      - the confirmation names the pallet, item and quantity;
+      - when another session emptied B4 before confirming, the API's 409 showed "Nothing was unloaded. B4 is already empty.";
+      - a normal unload frees the cell and shows a success message;
+    - phone: at 375px the load dialog is full-screen;
+    - auditor: no Load/Unload buttons, plus the read-only note.
+  - Fixed during testing:
+    - the destination select had no accessible name (it needed an `id`);
+    - errors no longer stay on screen until closed by hand.
+  - Not tested by hand: `stale_state` (a *different* pallet now at the location; same code path as `location_empty`), `shuttle_unavailable` (the shuttle can't be changed from the API), and network failure during a mutation.
+
 ## In progress
 
 - Nothing
@@ -100,8 +126,6 @@ mobile — with a reproducible Playwright suite and hosted demo.
 ## Todo
 
 - [ ] `npm test` script (Playwright)
-- [ ] Load dialog with validation and success/failure feedback (button in the header, plus "Load here" on a free cell's details; invalidate the map query on success)
-- [ ] Unload action with confirmation (in an occupied cell's details; send `pallet_id`; on `stale_state`, refetch)
 - [ ] Shuttle status page
 - [ ] Auditor dashboard: counts + 7-day occupancy chart (Recharts) + pallet table
 - [ ] Admin user management: create, set/reset password, assign role, remove access

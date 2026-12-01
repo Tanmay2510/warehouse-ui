@@ -1,6 +1,11 @@
-import { Alert, Box, Drawer, Paper, Stack, Typography, useMediaQuery } from '@mui/material'
+import { Alert, Box, Button, Drawer, Paper, Stack, Typography, useMediaQuery } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { canOperateStock } from '../auth/roles'
+import { useCurrentUser } from '../auth/useAuth'
+import { LoadDialog } from '../features/operations/LoadDialog'
+import { UnloadDialog, type UnloadTarget } from '../features/operations/UnloadDialog'
 import { errorMessage } from '../api/client'
 import type { WarehouseMap } from '../api/warehouse'
 import { FullPageError, FullPageSpinner, RetryButton } from '../components/FullPageStatus'
@@ -15,6 +20,12 @@ export default function MapPage() {
   const theme = useTheme()
   const isWide = useMediaQuery(theme.breakpoints.up('md'))
   const mapQuery = useWarehouseMap()
+  const canOperate = canOperateStock(useCurrentUser().role)
+
+  const [loadOpen, setLoadOpen] = useState(false)
+  const [loadTarget, setLoadTarget] = useState<string | null>(null)
+  const [loadSession, setLoadSession] = useState(0) // new key per opening = fresh form
+  const [unloadTarget, setUnloadTarget] = useState<UnloadTarget | null>(null)
 
   // The selected location lives in the URL (?location=B2), so it survives a reload and can be linked to.
   const [params, setParams] = useSearchParams()
@@ -37,7 +48,39 @@ export default function MapPage() {
 
   const map = mapQuery.data
   const selected = map.locations.find((location) => location.code === selectedCode) ?? null
-  const details = selected && <LocationDetails location={selected} onClose={() => select(null)} />
+
+  const openLoad = (location: string | null) => {
+    setLoadSession((n) => n + 1)
+    setLoadTarget(location)
+    setLoadOpen(true)
+  }
+
+  // Only technicians and admins see stock actions. The API enforces this too.
+  let actions: ReactNode = null
+  if (selected && selected.kind === 'STORAGE') {
+    if (!canOperate) {
+      actions = (
+        <Typography variant="caption" color="text.secondary">
+          Your role can view stock but not load or unload.
+        </Typography>
+      )
+    } else if (selected.pallet) {
+      const pallet = selected.pallet
+      actions = (
+        <Button variant="contained" color="error" fullWidth onClick={() => setUnloadTarget({ location: selected.code, pallet })}>
+          Unload pallet
+        </Button>
+      )
+    } else {
+      actions = (
+        <Button variant="contained" fullWidth onClick={() => openLoad(selected.code)}>
+          Load pallet here
+        </Button>
+      )
+    }
+  }
+
+  const details = selected && <LocationDetails location={selected} onClose={() => select(null)} actions={actions} />
 
   return (
     <>
@@ -45,9 +88,16 @@ export default function MapPage() {
         title="Warehouse map"
         subtitle={<Summary map={map} />}
         actions={
-          <Typography variant="caption" color="text.secondary" data-testid="map-updated-at">
-            Live · updated {formatTime(mapQuery.dataUpdatedAt)}
-          </Typography>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <Typography variant="caption" color="text.secondary" data-testid="map-updated-at">
+              Live · updated {formatTime(mapQuery.dataUpdatedAt)}
+            </Typography>
+            {canOperate && (
+              <Button variant="contained" onClick={() => openLoad(null)} disabled={map.free === 0}>
+                Load pallet
+              </Button>
+            )}
+          </Stack>
         }
       />
 
@@ -97,6 +147,23 @@ export default function MapPage() {
         >
           {details}
         </Drawer>
+      )}
+
+      {canOperate && (
+        <>
+          <LoadDialog
+            key={loadSession}
+            open={loadOpen}
+            initialLocation={loadTarget}
+            locations={map.locations}
+            onClose={() => setLoadOpen(false)}
+            onLoaded={(code) => {
+              setLoadOpen(false)
+              setParams({ location: code }, { replace: true }) // show the result
+            }}
+          />
+          <UnloadDialog target={unloadTarget} onClose={() => setUnloadTarget(null)} />
+        </>
       )}
     </>
   )
