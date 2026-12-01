@@ -74,6 +74,10 @@ mobile — with a reproducible Playwright suite and hosted demo.
 | 55 | Tests work through the real UI and confirm outcomes through an independent API session; that session also plays "another user" for the 5 s and stale-unload checks, and calls the API directly to prove backend 403s | A green test means the database changed, and permissions are enforced by the API, not just hidden |
 | 56 | Repeatable data: unique pallet numbers and usernames per run, pallets created by a test unloaded in `afterEach`, locations chosen from the live map. Credentials only from `EVAL_*`, failing fast with a clear message if unset. | Re-runnable on the same DB; no secrets in the repo |
 | 57 | `tsconfig.e2e.json` (referenced from `tsconfig.json`) so `npm run build` also type-checks the tests | Catches test type errors before a run |
+| 58 | Responsive targets: 320px phones up to 1440px desktop, plus phones held sideways. Map cell text uses container query units (`containerType: inline-size`, `clamp(…, cqi, …)`), so "Occupied" fits a 45px cell at 320px and grows on larger screens; the pallet number shows only in cells ≥ 64px wide (`@container`). | The cell-label overflow at 320px was the main breakage |
+| 59 | Map details as a side panel from **720px** (300px panel, 340px from `md`), a bottom sheet below that (max 560px wide, with a bottom safe-area inset) | Tablets (768px) had a full-width sheet covering the grid |
+| 60 | The grid's width is capped by viewport height: `clamp(280px, (100dvh − 150px) × 1.1, 640px)`. On screens ≤ 500px tall the AppBar is 48px. | A phone held sideways fits most of the floor |
+| 61 | Touch screens (`@media (pointer: coarse)`) get 44px minimums for Button, IconButton, ToggleButton, MenuItem and the logo link, set in the theme; mouse layouts keep MUI's compact sizes | WCAG 2.5.5 tap targets without bloating desktop |
 
 ## Done
 
@@ -176,6 +180,17 @@ mobile — with a reproducible Playwright suite and hosted demo.
     - 19/19 again on a re-used DB.
     - The first draft had 2 failures from one wrong locator (the required field's name includes "*"); I fixed the test, not the app.
   - Learned: Vite 8 refuses a second dev server for the same project ("command lock"), so stop the preview server before `npm start` on another port.
+
+- **Slice: responsive pass**
+  - A script audited every page at 320, 768, 740×360 (landscape) and 1440px for page overflow, clipped text and small tap targets.
+  - Found:
+    - map labels clipped at 320px;
+    - a cut-off dashboard search label;
+    - 30px user-menu buttons and a 32px logo link;
+    - a full-width bottom sheet on tablets covering the grid;
+    - the "Load pallet" button wrapping onto two lines.
+  - All fixed; the re-audit was clean at 320px (0 overflow, 0 clipped, 0 small targets on touch).
+  - Added `e2e/responsive.spec.ts` (2 tests, 320px with touch). Full suite: 19 + 2 passed.
 
 ## In progress
 

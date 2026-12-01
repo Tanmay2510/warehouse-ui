@@ -42,13 +42,14 @@ Reporters: `list` on the console plus a full JSON report. Traces and screenshots
   - The suite needs at least one free and one occupied storage location; the seed leaves 8 free.
 - **Serial.** The tests share one warehouse, so `workers: 1`.
 
-## Coverage (19 tests)
+## Coverage (21 tests)
 
 | File | What it checks |
 | --- | --- |
 | `auth.spec.ts` | redirect to login and back; wrong password shows the API message and stores no token; the session survives a reload; sign-out ends it; per-role navigation (3 roles); role-restricted URLs show "Not available for your role"; **the API returns 403** for auditor load, technician dashboard/users, auditor users |
 | `warehouse.spec.ts` | 25 cells with A1 as the transfer point, every cell's state and text matching the API, pallet details on select; technician **load → unload** through the dialogs with API confirmation; client validation and the API's duplicate-pallet 409 on the right field with no state change; **cross-session change visible within 5 s**; an unload refused when another session changed the location first; the auditor sees details but no stock actions |
 | `dashboard-shuttle.spec.ts` | dashboard tiles match the live map; the chart and its UTC definition are shown; the table view has 7 days with today equal to the live map; inspection sections present; shuttle identifier and battery match the API (as the technician) |
+| `responsive.spec.ts` | at 320px with touch: no page scrolls sideways, no map label is clipped, the nav is a menu drawer, details open as a bottom sheet and close, tap targets ≥ 44px |
 | `users.spec.ts` | admin creates a technician (API sign-in then works), removes access (API sign-in refused), restores it; client checks and the API's "too common" password error on the field; admin rows offer only "Change my password" |
 
 ## Recorded results
@@ -57,13 +58,14 @@ Reporters: `list` on the console plus a full JSON report. Traces and screenshots
 | --- | --- | --- |
 | 2026-12-01 | Windows 10, Node 26, Chromium (Playwright 1.65.1); API at warehouse-api `fe9c7a0`, local SQLite **freshly migrated + `seed_demo`**; UI via `npm start` with `HOST`/`PORT` | **19 passed**, 0 failed, 0 skipped, 0 flaky (1.5 min). JSON stats: `expected 19, unexpected 0` |
 | 2026-12-01 | same API, a database already used by earlier runs (re-run) | **19 passed** (1.6 min) |
+| 2026-12-01 | after the responsive fixes, same fresh-seeded API | 19 passed, then the 2 new responsive tests passed |
 
 The first run while writing the suite had 2 failures, both from a test locator: an exact
 `Password` label doesn't match the required field's accessible name. I fixed the locator, not the app.
 
 ## Known gaps
 
-- Not covered: phone layouts (checked by hand), the token-refresh-on-401 path (checked by hand
+- Not covered: tablet and landscape layouts (checked by hand at 768px and 740×360), the token-refresh-on-401 path (checked by hand
   in the browser), `shuttle_unavailable` (the API has no endpoint to change the shuttle), user
   name editing, changing your own password (it would change the demo admin's password).
 - Each run leaves one deactivated `e2e_tech_*` user behind, because the API never deletes users.

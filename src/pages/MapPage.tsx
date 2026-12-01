@@ -16,9 +16,12 @@ import { useWarehouseMap } from '../features/map/useWarehouseMap'
 import { WarehouseGrid } from '../features/map/WarehouseGrid'
 import { formatTime } from '../utils/format'
 
+const SIDE_PANEL_MIN_WIDTH = 720
+
 export default function MapPage() {
   const theme = useTheme()
-  const isWide = useMediaQuery(theme.breakpoints.up('md'))
+  // Side panel from 720px (tablets too); below that the details open as a bottom sheet.
+  const isWide = useMediaQuery(theme.breakpoints.up(SIDE_PANEL_MIN_WIDTH))
   const mapQuery = useWarehouseMap()
   const canOperate = canOperateStock(useCurrentUser().role)
 
@@ -93,7 +96,12 @@ export default function MapPage() {
               Live · updated {formatTime(mapQuery.dataUpdatedAt)}
             </Typography>
             {canOperate && (
-              <Button variant="contained" onClick={() => openLoad(null)} disabled={map.free === 0}>
+              <Button
+                variant="contained"
+                onClick={() => openLoad(null)}
+                disabled={map.free === 0}
+                sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
                 Load pallet
               </Button>
             )}
@@ -111,7 +119,9 @@ export default function MapPage() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 340px' },
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          [theme.breakpoints.up(SIDE_PANEL_MIN_WIDTH)]: { gridTemplateColumns: 'minmax(0, 1fr) 300px' },
+          [theme.breakpoints.up('md')]: { gridTemplateColumns: 'minmax(0, 1fr) 340px' },
           gap: { xs: 2, md: 3 },
           alignItems: 'start',
         }}
@@ -142,7 +152,18 @@ export default function MapPage() {
           open={selected !== null}
           onClose={() => select(null)}
           slotProps={{
-            paper: { sx: { borderTopLeftRadius: 16, borderTopRightRadius: 16, p: 2.5, maxHeight: '85dvh' } },
+            paper: {
+              sx: {
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                p: 2.5,
+                pb: 'max(20px, env(safe-area-inset-bottom))', // clear the iPhone home bar
+                maxHeight: '85dvh',
+                width: '100%',
+                maxWidth: 560,
+                mx: 'auto',
+              },
+            },
           }}
         >
           {details}

@@ -42,7 +42,7 @@ export function AppShell() {
   return (
     <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <AppBar position="sticky" elevation={1}>
-        <Toolbar sx={{ gap: 1 }}>
+        <Toolbar sx={{ gap: 1, '@media (max-height: 500px)': { minHeight: 48 } }}>
           <IconButton
             color="inherit"
             edge="start"
@@ -58,7 +58,16 @@ export function AppShell() {
           <Box
             component={NavLink}
             to={HOME_PATH}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'inherit', textDecoration: 'none', mr: 2 }}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              color: 'inherit',
+              textDecoration: 'none',
+              mr: 2,
+              minWidth: 0,
+              '@media (pointer: coarse)': { minHeight: 44 },
+            }}
           >
             <WarehouseIcon aria-hidden />
             <Typography variant="h6" component="span" noWrap>

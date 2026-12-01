@@ -27,7 +27,10 @@ export function WarehouseGrid({ map, selected, onSelect }: Props) {
         },
         gap: { xs: 0.5, sm: 1 },
         width: '100%',
-        maxWidth: 640,
+        // Square cells: cap the width by the viewport height too, so the whole floor fits on a
+        // phone held sideways (never narrower than 280px, never wider than 640px).
+        maxWidth: 'clamp(280px, calc((100dvh - 150px) * 1.1), 640px)',
+        mx: 'auto',
       }}
     >
       {/* Column headers */}
@@ -100,6 +103,9 @@ function Cell({
         gap: 0.25,
         px: { xs: 0.25, sm: 0.5 },
         overflow: 'hidden',
+        // Text sizes below follow the cell's own width (container query units), so the labels
+        // fit at 320px and still grow on larger screens.
+        containerType: 'inline-size',
         outline: selected ? '3px solid' : 'none',
         outlineColor: 'primary.main',
         outlineOffset: 2,
@@ -108,17 +114,24 @@ function Cell({
         '&.Mui-focusVisible': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 },
       }}
     >
-      <Typography component="span" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.1rem' }, lineHeight: 1.1 }}>
+      <Typography component="span" sx={{ fontWeight: 700, fontSize: 'clamp(0.85rem, 30cqi, 1.15rem)', lineHeight: 1.1 }}>
         {location.code}
       </Typography>
-      <Typography component="span" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' }, fontWeight: 600, lineHeight: 1.1 }}>
+      <Typography component="span" sx={{ fontSize: 'clamp(0.5rem, 19cqi, 0.8rem)', fontWeight: 600, lineHeight: 1.1 }}>
         {label}
       </Typography>
       {location.pallet && (
         <Typography
           component="span"
           noWrap
-          sx={{ display: { xs: 'none', sm: 'block' }, fontSize: '0.7rem', maxWidth: '100%', lineHeight: 1.1 }}
+          sx={{
+            // Only when the cell is roomy enough for a pallet number (container query).
+            display: 'none',
+            '@container (min-width: 64px)': { display: 'block' },
+            fontSize: 'clamp(0.6rem, 14cqi, 0.75rem)',
+            maxWidth: '100%',
+            lineHeight: 1.1,
+          }}
         >
           {location.pallet.pallet_number}
         </Typography>

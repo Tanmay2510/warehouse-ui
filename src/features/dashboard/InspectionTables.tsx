@@ -179,7 +179,9 @@ export function PalletSearch() {
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 1.5 }}>
         <TextField
           size="small"
-          label="Search pallet number, barcode or item"
+          label="Search pallets"
+          placeholder="Pallet number, barcode or item"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           sx={{ flexGrow: 1 }}
