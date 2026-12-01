@@ -1,0 +1,35 @@
+# Render Blueprint: the UI as a free static site (no server, no payment card).
+# New → Blueprint → select this repository. No secrets: the API URL is public.
+services:
+  - type: web
+    name: warehouse-ui
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: false
+    envVars:
+      # Read by vite.config.ts at build time (first of API_BASE_URL, VITE_API_BASE_URL, REACT_APP_API_BASE_URL).
+      - key: VITE_API_BASE_URL
+        value: https://warehouse-api-gfal.onrender.com
+      # The minimum supported version (Vite 8), so the hosted build also proves it works.
+      - key: NODE_VERSION
+        value: 20.19.0
+    routes:
+      # Single-page app: every path (/login, /map?location=B2, …) serves index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Hashed build assets never change, so they can be cached for a year.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
