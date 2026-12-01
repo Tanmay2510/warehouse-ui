@@ -101,8 +101,15 @@ Things that looked like bugs but weren't (checked, not "fixed"):
   - **users:** the list; admin-row protection in the menus; the API's "too common" password error
     (no account created).
 
-  The agent didn't sign in on the hosted demo itself, and the hosted `demo_technician` and
-  `demo_auditor` accounts had never signed in at the time. _Author: confirm those two logins._
+  The author then signed in as `demo_technician`, and the agent checked:
+  - **nav:** only Warehouse map and Shuttle; `/dashboard` and `/users` show "Not available for
+    your role";
+  - **load and unload:** test pallet `QA-TECH-01` loaded into E1 ("Loaded by demo_technician")
+    and unloaded again, back to 16/24;
+  - **shuttle:** the page shows the shuttle's status and battery.
+
+  The agent didn't sign in on the hosted demo itself. The hosted `demo_auditor` login hadn't
+  been checked at this point. _Author: confirm it._
   Hosted phone layout: not re-checked (the Chrome window wouldn't resize), but the hosted bundle
   is byte-identical to the build checked at 320–1440px locally.
 - **Node 20** is the declared minimum (≥ 20.19, Vite 8's). Development and tests ran on Node 26.
