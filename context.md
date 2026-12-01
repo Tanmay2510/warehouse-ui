@@ -192,14 +192,20 @@ mobile — with a reproducible Playwright suite and hosted demo.
   - All fixed; the re-audit was clean at 320px (0 overflow, 0 clipped, 0 small targets on touch).
   - Added `e2e/responsive.spec.ts` (2 tests, 320px with touch). Full suite: 19 + 2 passed.
 
+- **Slice: documentation**
+  - `README.md`: overview, links, runtimes, run/seed/test commands, environment variables, demo usernames, recorded results, limitations.
+  - `DESIGN.md`: interpretation, architecture and data model, workflows, permissions, assumptions, validation and failures, history-chart definition, responsive/accessibility, trade-offs, deferred work.
+  - `AI_USAGE.md`: tools, workflow, verification, corrections, uncertainty.
+  - Left as TODO for the author: the UI repo URL and the hosted UI URL (README); the API-side AI workflow and the author's own review notes (AI_USAGE).
+
 ## In progress
 
 - Nothing
 
 ## Todo
 
-- [ ] README.md, DESIGN.md, AI_USAGE.md
 - [ ] Deploy UI (free HTTPS host) pointed at the hosted API
 - [ ] Add the hosted UI origin to the API's `CORS_ALLOWED_ORIGINS` on Render
 - [ ] Fill in the UI repo link and hosted UI URL in the API's README (both are TODO there)
-- [ ] Record final commit SHA and test results for submission
+- [ ] Fill README TODOs (UI repo URL, hosted UI URL) and AI_USAGE author sections
+- [ ] Record final commit SHAs for submission
