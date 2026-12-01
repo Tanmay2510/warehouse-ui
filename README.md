@@ -7,13 +7,14 @@ separate Django REST Framework API.
 
 - **Design and decisions:** [DESIGN.md](DESIGN.md)
 - **AI usage and verification:** [AI_USAGE.md](AI_USAGE.md)
+- **API setup instructions (submitted version):** [warehouse-api README at `ca8cb3b`](https://github.com/Tanmay2510/warehouse-api/blob/ca8cb3b414575cedaf4021340ae2162e79c0e780/README.md)
 - **API contract used by the UI:** [docs/API.md](docs/API.md)
 - **End-to-end test approach and results:** [e2e/README.md](e2e/README.md)
 
 | | |
 | --- | --- |
 | UI repository | https://github.com/Tanmay2510/warehouse-ui |
-| API repository | https://github.com/Tanmay2510/warehouse-api (setup: its [README](https://github.com/Tanmay2510/warehouse-api#readme)) |
+| API repository | https://github.com/Tanmay2510/warehouse-api (setup: its [README at the submitted commit](https://github.com/Tanmay2510/warehouse-api/blob/ca8cb3b414575cedaf4021340ae2162e79c0e780/README.md)) |
 | Hosted UI | https://warehouse-ui-ooz8.onrender.com (Render static site, from [render.yaml](render.yaml)) |
 | Browser login | https://warehouse-ui-ooz8.onrender.com/login |
 | Hosted API | https://warehouse-api-gfal.onrender.com (health: `/health/`) |
