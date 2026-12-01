@@ -87,8 +87,24 @@ Things that looked like bugs but weren't (checked, not "fixed"):
   - the API's CORS allows the UI origin and refuses others;
   - a sign-in attempt from the hosted UI reaches the hosted API and shows its error.
 
-  The agent doesn't have the hosted demo passwords, so signed-in flows on the hosted demo are
-  for the author to check. _Author: note here what you checked._
+  Later the same day the author signed in as `demo_admin` in their own Chrome, and the agent
+  tested the signed-in admin flows on the hosted demo:
+  - **map:** 25 cells, states and labels consistent with the summary; polling every ~3.3 s;
+    pallet details;
+  - **load and unload:** a test pallet `QA-HOST-01` loaded into C1 through "Load pallet here",
+    then unloaded with confirmation; the warehouse went back to 16/24;
+  - **validation and conflicts:** empty-form field errors; the API's 409 duplicate shown on the
+    pallet number field, with no state change;
+  - **shuttle:** status and battery shown;
+  - **dashboard:** today's history row equals the live map, and the test operations appear in
+    recent activity;
+  - **users:** the list; admin-row protection in the menus; the API's "too common" password error
+    (no account created).
+
+  The agent didn't sign in on the hosted demo itself, and the hosted `demo_technician` and
+  `demo_auditor` accounts had never signed in at the time. _Author: confirm those two logins._
+  Hosted phone layout: not re-checked (the Chrome window wouldn't resize), but the hosted bundle
+  is byte-identical to the build checked at 320–1440px locally.
 - **Node 20** is the declared minimum (≥ 20.19, Vite 8's). Development and tests ran on Node 26.
 - **Real devices:** phone and tablet behaviour was checked only in Chromium device emulation.
 - **PostgreSQL:** the API's locking behaviour was tested on SQLite locally (API README).
