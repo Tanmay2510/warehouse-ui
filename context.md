@@ -198,14 +198,23 @@ mobile — with a reproducible Playwright suite and hosted demo.
   - `AI_USAGE.md`: tools, workflow, verification, corrections, uncertainty.
   - Left as TODO for the author: the UI repo URL and the hosted UI URL (README); the API-side AI workflow and the author's own review notes (AI_USAGE).
 
+- **Deployment**
+  - UI on a Render static site from `render.yaml`: https://warehouse-ui-ooz8.onrender.com (author created the Blueprint and set the API's `CORS_ALLOWED_ORIGINS`).
+  - Checked:
+    - deep links are served;
+    - the security headers are present;
+    - assets are cached immutably;
+    - the bundle contains the hosted API URL and matches the local build hash;
+    - CORS allows the UI origin and refuses others;
+    - a sign-in attempt from the hosted UI shows the API's own error.
+  - Not checked by the agent: signed-in flows on the hosted demo (no hosted passwords).
+
 ## In progress
 
 - Nothing
 
 ## Todo
 
-- [ ] Deploy UI (free HTTPS host) pointed at the hosted API
-- [ ] Add the hosted UI origin to the API's `CORS_ALLOWED_ORIGINS` on Render
 - [ ] Fill in the UI repo link and hosted UI URL in the API's README (both are TODO there)
-- [ ] Fill README TODO (hosted UI URL) and AI_USAGE author sections
+- [ ] Fill AI_USAGE author sections (API-side workflow, own review notes, hosted signed-in check)
 - [ ] Record final commit SHAs for submission

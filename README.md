@@ -14,7 +14,8 @@ separate Django REST Framework API.
 | --- | --- |
 | UI repository | https://github.com/Tanmay2510/warehouse-ui |
 | API repository | https://github.com/Tanmay2510/warehouse-api (setup: its [README](https://github.com/Tanmay2510/warehouse-api#readme)) |
-| Hosted UI / login | _TODO: add after deployment_ (login page: `<hosted UI>/login`) |
+| Hosted UI | https://warehouse-ui-ooz8.onrender.com (Render static site, from [render.yaml](render.yaml)) |
+| Browser login | https://warehouse-ui-ooz8.onrender.com/login |
 | Hosted API | https://warehouse-api-gfal.onrender.com (health: `/health/`) |
 
 ## Features by role
@@ -112,6 +113,16 @@ UI_BASE_URL=http://127.0.0.1:5173 API_BASE_URL=http://127.0.0.1:8000 npm test
 
 Details, coverage and known gaps: [e2e/README.md](e2e/README.md).
 
+## Deployment
+
+The UI is a Render **static site** defined in [render.yaml](render.yaml) (New → Blueprint):
+- build: `npm ci && npm run build` on Node 20.19;
+- `VITE_API_BASE_URL` set to the hosted API;
+- a rewrite of every path to `index.html`, so deep links work;
+- security headers, and long caching for hashed assets.
+
+The API's `CORS_ALLOWED_ORIGINS` on Render is set to `https://warehouse-ui-ooz8.onrender.com`.
+
 ## Project layout
 
 ```
@@ -128,9 +139,11 @@ docs/           BRIEF.md (assignment), API.md (API contract used by the UI)
 
 ## Known limitations
 
-- **Hosted UI not deployed yet** (see the TODO links above). The hosted API is on Render's free
-  tier: it sleeps after ~15 min idle, so the first request can take about a minute. The login
-  page says so if signing in is slow.
+- **Free hosting:** both services are on Render's free tier.
+  - The static UI is always up.
+  - The API sleeps after ~15 min idle, so the first request can take about a minute; the login
+    page says so if signing in is slow.
+  - Render's free PostgreSQL expires 30 days after creation (see the API README).
 - The hosted API only allows the origins in its `CORS_ALLOWED_ORIGINS`; a UI on localhost must
   use a local API.
 - The refresh token is kept in `localStorage` so a reload stays signed in. Injected script

@@ -81,8 +81,14 @@ Things that looked like bugs but weren't (checked, not "fixed"):
 
 ## Remaining uncertainty
 
-- **Not deployed yet.** The hosted UI → hosted API path (CORS, HTTPS, Render cold start) hasn't
-  been tested end to end.
+- **Hosted demo only partly checked by the agent.** It confirmed (2026-12-01):
+  - the hosted UI loads and deep links work;
+  - the security headers are present;
+  - the API's CORS allows the UI origin and refuses others;
+  - a sign-in attempt from the hosted UI reaches the hosted API and shows its error.
+
+  The agent doesn't have the hosted demo passwords, so signed-in flows on the hosted demo are
+  for the author to check. _Author: note here what you checked._
 - **Node 20** is the declared minimum (≥ 20.19, Vite 8's). Development and tests ran on Node 26.
 - **Real devices:** phone and tablet behaviour was checked only in Chromium device emulation.
 - **PostgreSQL:** the API's locking behaviour was tested on SQLite locally (API README).
